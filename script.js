@@ -17,7 +17,21 @@ function updateDashboard() {
 
     document.getElementById("completedCount").textContent =
         completed + (completed === 1 ? " Task" : " Tasks");
+const completedCard = document.getElementById("completedAssignments");
 
+if (completedCard) {
+    const assignments = JSON.parse(
+        localStorage.getItem("studentAssignments") || "[]"
+    );
+
+    const completedAssignments = assignments.filter(
+        assignment => assignment.completed === true
+    ).length;
+
+    completedCard.textContent =
+        completedAssignments +
+        (completedAssignments === 1 ? " Assignment" : " Assignments");
+}
     const progress = tasks.length === 0
         ? 0
         : Math.round((completed / tasks.length) * 100);
@@ -177,7 +191,8 @@ const completedCount = assignments.filter(
 ).length;
 
 document.getElementById("completedAssignments").textContent = completedCount;
-document.getElementById("completedCount").textContent = completedCount;
+document.getElementById("completedCount").textContent =
+    tasks.filter(task => task.done).length;
 console.log("BLUE BUTTON COUNT:", completedCount);
 document.getElementById("pendingAssignments").textContent =
     assignments.filter(a => !a.completed).length;
@@ -226,10 +241,26 @@ completeButton.style.marginLeft = "10px";
 completeButton.addEventListener("click", () => {
     assignment.completed = !assignment.completed;
     saveAssignments();
+
+    const completedTotal = assignments.filter(
+        item => item.completed === true
+    ).length;
+
+    const completedCard = document.getElementById("completedAssignments");
+
+    if (completedCard) {
+        completedCard.textContent = completedTotal;
+    }
+
     renderAssignments();
 });
-        details.textContent =
-            assignment.name + " — Due: " + assignment.date + " ";
+        const dateParts = assignment.date.split("-");
+const formattedDate = dateParts.length === 3
+    ? `${dateParts[2]}/${dateParts[1]}/${dateParts[0]}`
+    : assignment.date;
+
+details.textContent =
+    assignment.name + " — Due: " + formattedDate + " ";
             if (!assignment.completed) {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -620,7 +651,7 @@ for (let i = 0; i < 45; i++) {
 
         if (trackedHomework.length === 0) {
             const message = document.createElement("p");
-            message.textContent = "No homework added yet.";
+            message.textContent = "No homework added yet.";nder
             list.appendChild(message);
             return;
         }
@@ -1119,4 +1150,116 @@ for (let i = 0; i < 45; i++) {
     });
 
     renderActivities();
+})();
+/* 🔔 Smart Student Planner - Popup Reminders */
+(function () {
+    function checkPlannerReminders() {
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+
+        const readData = (key) => {
+            try {
+                const data = JSON.parse(localStorage.getItem(key) || "[]");
+                return Array.isArray(data) ? data : [];
+            } catch {
+                return [];
+            }
+        };
+
+        const assignments = readData("studentAssignments");
+        const tasks = readData("studyTasks");
+        const homework = readData("homeworkSubmissionTracker");
+
+        const reminders = [];
+
+        function checkItems(items, type) {
+            items.forEach(item => {
+                if (!item || item.completed === true || item.done === true) return;
+
+                const status = String(item.status || "").toLowerCase();
+                if (status.includes("submitted")) return;
+
+                const dueDate =
+                    item.date ||
+                    item.dueDate ||
+                    item.deadline ||
+                    item.submissionDate;
+if (!dueDate) return;
+
+let due;
+
+if (/^\d{4}-\d{2}-\d{2}$/.test(dueDate)) {
+    const [year, month, day] = dueDate.split("-").map(Number);
+    due = new Date(year, month - 1, day);
+} else if (/^\d{2}\/\d{2}\/\d{4}$/.test(dueDate)) {
+    const [day, month, year] = dueDate.split("/").map(Number);
+    due = new Date(year, month - 1, day);
+} else {
+    return;
+}
+
+if (Number.isNaN(due.getTime())) return;
+                if (Number.isNaN(due.getTime())) return;
+
+                if (due.getTime() > today.getTime()) return;
+
+                const title = item.name || item.title || "Untitled item";
+                const message = due.getTime() < today.getTime()
+                    ? `⚠️ ${type} overdue: ${title}`
+                    : `🔔 ${type} due today: ${title}`;
+
+                const key = `plannerPopup_${type}_${title}_${dueDate}`;
+                if (sessionStorage.getItem(key)) return;
+
+                reminders.push({ message, key });
+            });
+        }
+
+        checkItems(assignments, "Assignment");
+        checkItems(tasks, "Task");
+        checkItems(homework, "Homework");
+
+        if (!reminders.length) return;
+
+        const reminder = reminders[0];
+        sessionStorage.setItem(reminder.key, "shown");
+
+        let popup = document.getElementById("plannerReminderPopup");
+
+        if (!popup) {
+            popup = document.createElement("div");
+            popup.id = "plannerReminderPopup";
+            Object.assign(popup.style, {
+                position: "fixed",
+                right: "20px",
+                bottom: "20px",
+                zIndex: "99999",
+                maxWidth: "320px",
+                padding: "18px",
+                borderRadius: "14px",
+                background: "#101a30",
+                color: "#ffffff",
+                border: "2px solid #55c7ff",
+                boxShadow: "0 0 20px #55c7ff66",
+                fontSize: "15px"
+            });
+            document.body.appendChild(popup);
+        }
+
+        popup.replaceChildren();
+
+        const message = document.createElement("div");
+        message.textContent = reminder.message;
+        popup.appendChild(message);
+
+        const close = document.createElement("button");
+        close.textContent = "Got it ✕";
+        close.style.cssText =
+            "margin-top:12px;padding:8px 14px;border:0;border-radius:8px;cursor:pointer;background:#55c7ff;color:#07111f;";
+        close.onclick = () => popup.remove();
+        popup.appendChild(close);
+    }
+
+    checkPlannerReminders();
+    setInterval(checkPlannerReminders, 60000);
 })();
