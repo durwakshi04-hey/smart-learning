@@ -1,10 +1,15 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <meta name="description" content="Your study life, organized.">
+<link rel="manifest" href="./manifest.json">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Smart Student Planner</title>
     <link rel="stylesheet" href="style.css">
+    <link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#172b50">
+<meta name="apple-mobile-web-app-capable" content="yes">
     <script type="module" src="firebase.js"></script>
     <style>
     .topbar,
@@ -496,5 +501,14 @@ body:has(#loginSection) {
     </footer>
 
     <script type="module" src="planner-boot.js"></script>
+<script>
+if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./service-worker.js")
+            .then(() => console.log("App ready"))
+            .catch(error => console.error("App setup error:", error));
+    });
+}
+</script>
 </body>
 </html>
